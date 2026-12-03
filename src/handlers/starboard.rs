@@ -2,12 +2,67 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-only
 
-use std::str::FromStr;
+use std::{
+    collections::HashMap,
+    str::FromStr,
+    sync::{Arc, LazyLock, Mutex, Weak},
+};
+use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
 use eyre::{Result, eyre};
 use poise::serenity_prelude::{self as serenity, Mentionable as _};
 
-use crate::config::GuildConfig;
+use crate::{config::GuildConfig, storage::Storage};
+
+static LOCKS: LazyLock<Mutex<HashMap<serenity::MessageId, Weak<AsyncMutex<()>>>>> =
+    LazyLock::new(Mutex::default);
+
+async fn lock(message: serenity::MessageId) -> OwnedMutexGuard<()> {
+    let lock = {
+        let mut locks = LOCKS.lock().unwrap();
+        locks.retain(|_, lock| lock.strong_count() > 0);
+
+        let lock = locks
+            .get(&message)
+            .and_then(Weak::upgrade)
+            .unwrap_or_default();
+        locks.insert(message, Arc::downgrade(&lock));
+        lock
+    };
+
+    lock.lock_owned().await
+}
+
+async fn delete_starboard_message(
+    ctx: &serenity::Context,
+    storage: &Storage,
+    starboard: serenity::GenericChannelId,
+    starboard_id: serenity::MessageId,
+    message_id: serenity::MessageId,
+) -> Result<()> {
+    if let Err(err) = starboard
+        .delete_message(&ctx.http, starboard_id, None)
+        .await
+        && !matches!(
+            &err,
+            serenity::Error::Http(serenity::HttpError::UnsuccessfulRequest(response))
+                if response.error.code == serenity::JsonErrorCode::UnknownMessage
+        )
+    {
+        tracing::warn!("{err:?}");
+        return Ok(());
+    }
+
+    storage.del_starboard(message_id).await?;
+
+    tracing::debug!(
+        starboard_id = starboard_id.get(),
+        message_id = message_id.get(),
+        "deleted starboard message"
+    );
+
+    Ok(())
+}
 
 async fn get_starboard_channel(
     ctx: &serenity::Context,
@@ -228,19 +283,24 @@ async fn make_message_container<'a>(
 
 const DEFAULT_THRESHOLD: u64 = 3;
 
-#[tracing::instrument(skip_all, fields(message_id = message.id.get()))]
+#[tracing::instrument(skip_all, fields(message_id = message_id.get()))]
 pub async fn handle(
     ctx: &serenity::Context,
     guild_id: Option<serenity::GuildId>,
-    message: &serenity::Message,
+    channel_id: serenity::GenericChannelId,
+    message_id: serenity::MessageId,
 ) -> Result<()> {
-    if jiff::Timestamp::now() >= *message.timestamp + jiff::SignedDuration::from_hours(24 * 7) {
+    if jiff::Timestamp::now() >= *message_id.created_at() + jiff::SignedDuration::from_hours(24 * 7)
+    {
         return Ok(());
     }
 
     if let Some(guild_id) = guild_id
         && let Some(storage) = &ctx.data::<crate::Data>().storage
     {
+        let _guard = lock(message_id).await;
+
+        let message = &ctx.http.get_message(channel_id, message_id).await?;
         let guild_config = storage.get_config(guild_id).await?;
         let partial_guild = guild_id.to_partial_guild(&ctx).await?;
 
@@ -271,17 +331,14 @@ pub async fn handle(
 
             if significant_reactions.is_empty() {
                 if let Some(existing_starboard_message) = existing {
-                    storage.del_starboard(message.id).await?;
-
-                    let _ = starboard
-                        .delete_message(&ctx.http, existing_starboard_message, None)
-                        .await;
-
-                    tracing::debug!(
-                        starboard_id = existing_starboard_message.get(),
-                        message_id = message.id.get(),
-                        "deleted starboard message"
-                    );
+                    delete_starboard_message(
+                        ctx,
+                        storage,
+                        starboard,
+                        existing_starboard_message,
+                        message_id,
+                    )
+                    .await?;
                 }
 
                 return Ok(());
@@ -296,8 +353,10 @@ pub async fn handle(
                 ),
                 serenity::CreateComponent::ActionRow(serenity::CreateActionRow::Buttons(
                     vec![
-                        serenity::CreateButton::new_link(message.link().to_string())
-                            .label("Go to message"),
+                        serenity::CreateButton::new_link(
+                            message_id.link(channel_id, Some(guild_id)).to_string(),
+                        )
+                        .label("Go to message"),
                     ]
                     .into(),
                 )),
@@ -353,6 +412,8 @@ pub async fn handle_deletion(
     channel_id: serenity::GenericChannelId,
     guild_id: Option<serenity::GuildId>,
 ) -> Result<()> {
+    let _guard = lock(deleted_message_id).await;
+
     if let Some(guild_id) = guild_id
         && let Some(storage) = &ctx.data::<crate::Data>().storage
         && let Some(starboard_id) = storage.get_starboard(deleted_message_id).await?
@@ -363,18 +424,14 @@ pub async fn handle_deletion(
         if let Some(starboard_channel) =
             get_starboard_channel(ctx, &guild_config, channel_id, &partial_guild).await?
         {
-            storage.del_starboard(deleted_message_id).await?;
-
-            let _ = ctx
-                .http
-                .delete_message(starboard_channel, starboard_id.into(), None)
-                .await;
-
-            tracing::debug!(
-                starboard_id,
-                message_id = deleted_message_id.get(),
-                "deleted starboard message (source deleted)",
-            );
+            delete_starboard_message(
+                ctx,
+                storage,
+                starboard_channel,
+                starboard_id.into(),
+                deleted_message_id,
+            )
+            .await?;
         }
     }
 

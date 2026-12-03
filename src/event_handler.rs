@@ -311,8 +311,13 @@ impl serenity::EventHandler for EventHandler {
                         return Ok(());
                     }
 
-                    let message = add_reaction.message(&ctx).await?;
-                    handlers::starboard::handle(ctx, add_reaction.guild_id, &message).await?;
+                    handlers::starboard::handle(
+                        ctx,
+                        add_reaction.guild_id,
+                        add_reaction.channel_id,
+                        add_reaction.message_id,
+                    )
+                    .await?;
                 }
 
                 FullEvent::ReactionRemove {
@@ -322,8 +327,13 @@ impl serenity::EventHandler for EventHandler {
                         return Ok(());
                     }
 
-                    let message = removed_reaction.message(&ctx).await?;
-                    handlers::starboard::handle(ctx, removed_reaction.guild_id, &message).await?;
+                    handlers::starboard::handle(
+                        ctx,
+                        removed_reaction.guild_id,
+                        removed_reaction.channel_id,
+                        removed_reaction.message_id,
+                    )
+                    .await?;
                 }
 
                 FullEvent::ReactionRemoveAll {
@@ -336,8 +346,13 @@ impl serenity::EventHandler for EventHandler {
                         return Ok(());
                     }
 
-                    let message = channel_id.message(&ctx, *removed_from_message_id).await?;
-                    handlers::starboard::handle(ctx, *guild_id, &message).await?;
+                    handlers::starboard::handle(
+                        ctx,
+                        *guild_id,
+                        *channel_id,
+                        *removed_from_message_id,
+                    )
+                    .await?;
                 }
 
                 FullEvent::ReactionRemoveEmoji {
@@ -347,8 +362,13 @@ impl serenity::EventHandler for EventHandler {
                         return Ok(());
                     }
 
-                    let message = removed_reactions.message(&ctx).await?;
-                    handlers::starboard::handle(ctx, removed_reactions.guild_id, &message).await?;
+                    handlers::starboard::handle(
+                        ctx,
+                        removed_reactions.guild_id,
+                        removed_reactions.channel_id,
+                        removed_reactions.message_id,
+                    )
+                    .await?;
                 }
 
                 FullEvent::GuildMemberAddition { new_member, .. } => {
