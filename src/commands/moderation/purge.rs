@@ -23,13 +23,10 @@ pub async fn purge(
     #[description = "Number of messages to delete"]
     #[min = 1]
     count: u64,
-
-    #[description = "Channel to delete messages from (defaults to current channel)"]
-    channel: Option<serenity::GenericChannelId>,
 ) -> Result<()> {
     ctx.defer_ephemeral().await?;
 
-    let channel = channel.unwrap_or_else(|| ctx.channel_id());
+    let channel = ctx.channel_id();
 
     let mut count_remaining = count;
     let mut count_success = 0usize;
@@ -61,7 +58,7 @@ pub async fn purge(
             .collect::<Vec<_>>();
 
         if messages.is_empty() {
-            continue;
+            break;
         }
 
         let reason = format!("Purge by @{} ({})", ctx.author().name, ctx.author().id);
