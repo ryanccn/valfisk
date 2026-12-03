@@ -72,7 +72,6 @@ pub async fn timeout(
     );
 
     action = action.notify(&user, dm.unwrap_or(true)).await;
-    action.log().await?;
 
     let mut edit_member = serenity::EditMember::default().disable_communication_until(end.into());
 
@@ -88,5 +87,6 @@ pub async fn timeout(
         .edit(ctx.http(), edit_member)
         .await?;
 
+    action.log().await?;
     action.reply().await
 }

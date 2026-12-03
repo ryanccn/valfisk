@@ -16,7 +16,7 @@ use crate::{Context, commands::moderation::ModerationAction};
     guild_only,
     install_context = "Guild",
     interaction_context = "Guild",
-    default_member_permissions = "MODERATE_MEMBERS"
+    default_member_permissions = "BAN_MEMBERS"
 )]
 pub async fn purge_user(
     ctx: Context<'_>,
@@ -43,7 +43,6 @@ pub async fn purge_user(
     action = action.field("Days of messages deleted", delete_message_days);
 
     action = action.notify(&user, dm.unwrap_or(true)).await;
-    action.log().await?;
 
     let guild_id = action.guild().id;
 
@@ -58,5 +57,6 @@ pub async fn purge_user(
 
     guild_id.unban(ctx.http(), user.id, None).await?;
 
+    action.log().await?;
     action.reply().await
 }

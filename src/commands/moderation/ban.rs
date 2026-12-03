@@ -15,7 +15,7 @@ use crate::{Context, commands::moderation::ModerationAction, utils};
     guild_only,
     install_context = "Guild",
     interaction_context = "Guild",
-    default_member_permissions = "MODERATE_MEMBERS"
+    default_member_permissions = "BAN_MEMBERS"
 )]
 pub async fn ban(
     ctx: Context<'_>,
@@ -46,7 +46,6 @@ pub async fn ban(
     action = action.field("Days of messages deleted", delete_message_days);
 
     action = action.notify(&user, dm.unwrap_or(true)).await;
-    action.log().await?;
 
     action
         .guild()
@@ -59,5 +58,6 @@ pub async fn ban(
         )
         .await?;
 
+    action.log().await?;
     action.reply().await
 }

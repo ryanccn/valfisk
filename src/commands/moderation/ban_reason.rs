@@ -16,7 +16,7 @@ use crate::{Context, utils};
     guild_only,
     install_context = "Guild",
     interaction_context = "Guild",
-    default_member_permissions = "MODERATE_MEMBERS"
+    default_member_permissions = "BAN_MEMBERS"
 )]
 pub async fn ban_reason(
     ctx: Context<'_>,
