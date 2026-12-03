@@ -27,7 +27,7 @@ jobs:
               persist-credentials: false
 
           - name: Install Nix
-            uses: cachix/install-nix-action@v31.11.5
+            uses: cachix/install-nix-action@v32.1.0
 
       - name: Collect checks
         id: checks
@@ -54,7 +54,7 @@ jobs:
               persist-credentials: false
 
           - name: Install Nix
-            uses: cachix/install-nix-action@v31.11.5
+            uses: cachix/install-nix-action@v32.1.0
 
       - name: Check
         run: nix build --fallback --print-build-logs '.#checks.x86_64-linux.${{ matrix.check }}'
