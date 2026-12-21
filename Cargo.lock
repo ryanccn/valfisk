@@ -1668,7 +1668,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "poise"
 version = "0.7.0"
-source = "git+https://github.com/serenity-rs/poise.git?branch=serenity-next#851528796475c07bac8505599af59b8139daa526"
+source = "git+https://github.com/serenity-rs/poise.git?branch=serenity-next#233c295d6154f6c6e8e81159a69264a753b3084d"
 dependencies = [
  "async-trait",
  "derive-where",
@@ -1685,7 +1685,7 @@ dependencies = [
 [[package]]
 name = "poise_macros"
 version = "0.7.0"
-source = "git+https://github.com/serenity-rs/poise.git?branch=serenity-next#851528796475c07bac8505599af59b8139daa526"
+source = "git+https://github.com/serenity-rs/poise.git?branch=serenity-next#233c295d6154f6c6e8e81159a69264a753b3084d"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -2188,15 +2188,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "serde_cow"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e7bbbec7196bfde255ab54b65e34087c0849629280028238e67ee25d6a4b7da"
-dependencies = [
- "serde",
-]
-
-[[package]]
 name = "serde_derive"
 version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2244,7 +2235,7 @@ dependencies = [
 [[package]]
 name = "serenity"
 version = "0.12.5"
-source = "git+https://github.com/serenity-rs/serenity?branch=next#f586701e3021b866204d6dbbc6b11810fd9489bf"
+source = "git+https://github.com/serenity-rs/serenity?branch=next#ff9c0da61af054a8c0eb08f98f1e5d433fec1f35"
 dependencies = [
  "aformat",
  "arrayvec",
@@ -2258,6 +2249,8 @@ dependencies = [
  "flate2",
  "foldhash",
  "futures",
+ "hyper",
+ "hyper-util",
  "jiff",
  "mime",
  "mime_guess",
@@ -2267,7 +2260,6 @@ dependencies = [
  "ref-cast",
  "reqwest",
  "serde",
- "serde_cow",
  "serde_json",
  "small-fixed-array",
  "strum",
